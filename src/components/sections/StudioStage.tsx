@@ -1,34 +1,48 @@
+import fs from "node:fs";
+import path from "node:path";
+import { StageClient } from "@/components/three/StageClient";
 import type { Dictionary } from "@/i18n";
+
+const STILL = "/images/studio-still.webp";
+const STILL_NARROW = "/images/studio-still-narrow.webp";
+const hasStill = fs.existsSync(path.join(process.cwd(), "public", STILL));
 
 /**
  * The shared stage behind sections 1–6.
  * Phone: sticky in the top half, text scrolls below it.
- * Desktop: sticky full screen, car framed on the right, text on the left.
+ * Desktop: sticky full screen; the car sits in the right part, so it never covers the text.
  *
- * Stage 1: still placeholder only. The 3D car is added in stage 2.
+ * A still image is shown first. The 3D studio loads after it and fades in over it.
+ * If WebGL is not available the still image stays.
  */
 export function StudioStage({ dict }: { dict: Dictionary }) {
   return (
-    <div
-      aria-hidden={false}
-      className="sticky top-[var(--header-h)] z-20 h-[46svh] overflow-hidden bg-ink lg:top-0 lg:z-0 lg:-mb-[100svh] lg:h-svh"
-    >
-      <div className="absolute inset-0 lg:left-[36%]">
-        {/* Softbox reflection */}
-        <div className="absolute left-[8%] right-[8%] top-[14%] h-px bg-gradient-to-r from-transparent via-paper/40 to-transparent" />
-        <div className="absolute left-[18%] right-[18%] top-[16%] h-8 bg-gradient-to-b from-paper/[0.05] to-transparent blur-md" />
-        {/* Floor */}
-        <div className="absolute inset-x-0 bottom-0 top-[62%] bg-[radial-gradient(ellipse_50%_40%_at_50%_10%,rgba(247,248,246,0.07),transparent_70%)]" />
-        <div className="absolute left-[6%] right-[6%] top-[62%] h-px bg-gradient-to-r from-transparent via-paper/15 to-transparent" />
-        {/* Car footprint */}
-        <div className="absolute left-1/2 top-[50%] h-[18%] w-[66%] -translate-x-1/2 rounded-[50%] bg-graphite/80 blur-2xl" />
-        <p
-          role="img"
-          aria-label={dict.a11y.placeholderStage}
-          className="absolute bottom-5 right-5 max-w-[16rem] border border-paper/15 px-3 py-2 text-xs leading-snug text-mist lg:bottom-10 lg:right-12"
-        >
-          {dict.a11y.placeholderStage}
-        </p>
+    <div className="sticky top-[var(--header-h)] z-20 h-[46svh] overflow-hidden bg-ink lg:top-0 lg:z-0 lg:-mb-[100svh] lg:h-svh">
+      <div
+        data-stage-box
+        className="absolute inset-0 lg:left-[38%] lg:[mask-image:linear-gradient(to_right,transparent,#000_7%)]"
+      >
+        {hasStill ? (
+          // Same framing as the 3D camera: full width, centred vertically.
+          <picture>
+            <source media="(min-width: 640px)" srcSet={STILL} width={1100} height={1222} />
+            { }
+            <img
+              src={STILL_NARROW}
+              alt={dict.a11y.stillImage}
+              width={600}
+              height={667}
+              fetchPriority="high"
+              decoding="async"
+              className="absolute left-0 top-1/2 h-auto w-full -translate-y-1/2"
+            />
+          </picture>
+        ) : (
+          <div role="img" aria-label={dict.a11y.stillImage} className="absolute inset-0">
+            <div className="absolute inset-x-0 bottom-0 top-[62%] bg-[radial-gradient(ellipse_50%_40%_at_50%_10%,rgba(247,248,246,0.07),transparent_70%)]" />
+          </div>
+        )}
+        <StageClient />
       </div>
     </div>
   );

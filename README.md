@@ -34,6 +34,16 @@ Open http://localhost:3000. Sinhala and Tamil (`/si`, `/ta`) are switched on in 
 - `feature/<nn>-<topic>`: one per stage, merged into `develop` and then `main` after approval.
 - `fix/<topic>`: corrections.
 
+## 3D car
+
+1. Put the source file somewhere outside `public/`.
+2. Prepare it (removes logos, plate, renames materials, compresses):
+   `node scripts/prepare-car.mjs carconcept path/to/CarConcept.glb`
+   (the S-Class gets its own recipe in that script once the file is checked)
+3. Choose it in `src/config/car.ts`.
+4. Re-render the still images with the site running: `node scripts/render-stills.mjs`
+5. `node scripts/inspect-model.mjs file.glb` lists nodes, materials and textures.
+
 ## Checks
 
 ```bash

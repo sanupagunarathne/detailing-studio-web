@@ -13,7 +13,6 @@ export const en = {
     menu: "Main menu",
     language: "Language",
     stillImage: "Studio view of a black car",
-    placeholderStage: "Placeholder: the 3D studio car appears here in the next stage",
   },
   nav: {
     services: "Services",
