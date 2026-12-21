@@ -1,0 +1,202 @@
+@import "tailwindcss";
+
+/*
+  Colour system
+  ink     #0A0B0A  ~60%  page background
+  paper   #F7F8F6  ~25%  text on black, white sections
+  green   #1E9E5A  ~10%  buttons, links, choices (black text on green)
+  red     #D7192D   ~5%  equipment section and tail lights only
+  greys   #141615 #303533 #A9B0AB
+*/
+@theme {
+  --color-ink: #0a0b0a;
+  --color-paper: #f7f8f6;
+  --color-green: #1e9e5a;
+  --color-green-deep: #13703f; /* green text on white: 6.3:1 */
+  --color-red: #d7192d;
+  --color-graphite: #141615;
+  --color-slate: #303533;
+  --color-mist: #a9b0ab;
+  --color-stone: #5c635f; /* grey text on white: 6.1:1 */
+
+  --font-sans: var(--font-hanken), var(--font-script, ui-sans-serif), system-ui, sans-serif;
+
+  --radius-xs: 2px;
+
+  --text-display: clamp(2.5rem, 1.6rem + 4.2vw, 5.25rem);
+  --text-display--line-height: 1.02;
+  --text-display--letter-spacing: -0.025em;
+  --text-title: clamp(2rem, 1.5rem + 2.2vw, 3.5rem);
+  --text-title--line-height: 1.06;
+  --text-title--letter-spacing: -0.02em;
+}
+
+:root {
+  color-scheme: dark;
+  --header-h: 4rem;
+}
+
+html {
+  background: var(--color-ink);
+  color: var(--color-paper);
+  -webkit-text-size-adjust: 100%;
+  scroll-padding-top: var(--header-h);
+}
+
+body {
+  font-family: var(--font-sans);
+  font-feature-settings: "ss01", "cv11";
+  text-rendering: optimizeLegibility;
+}
+
+/* Sinhala and Tamil need more line height */
+:lang(si) {
+  --font-script: var(--font-sinhala);
+}
+:lang(ta) {
+  --font-script: var(--font-tamil);
+}
+:lang(si),
+:lang(ta) {
+  --text-display--line-height: 1.25;
+  --text-title--line-height: 1.25;
+  letter-spacing: 0;
+}
+
+::selection {
+  background: var(--color-green);
+  color: var(--color-ink);
+}
+
+:focus-visible {
+  outline: 2px solid var(--color-green);
+  outline-offset: 3px;
+}
+
+.light-section :focus-visible {
+  outline-color: var(--color-green-deep);
+}
+
+/* Smooth anchor scrolling only when motion is welcome */
+@media (prefers-reduced-motion: no-preference) {
+  html {
+    scroll-behavior: smooth;
+  }
+}
+
+@layer components {
+  .btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.6rem;
+    min-height: 3rem;
+    padding: 0 1.4rem;
+    border-radius: var(--radius-xs);
+    font-size: 0.95rem;
+    font-weight: 500;
+    letter-spacing: 0.01em;
+    white-space: nowrap;
+    transition:
+      background-color 160ms ease,
+      border-color 160ms ease,
+      color 160ms ease;
+  }
+  .btn-primary {
+    background: var(--color-green);
+    color: var(--color-ink);
+  }
+  .btn-primary:hover {
+    background: #22ad63;
+  }
+  .btn-secondary {
+    border: 1px solid color-mix(in srgb, var(--color-paper) 40%, transparent);
+    color: var(--color-paper);
+  }
+  .btn-secondary:hover {
+    border-color: var(--color-paper);
+  }
+  .light-section .btn-secondary {
+    border-color: color-mix(in srgb, var(--color-ink) 35%, transparent);
+    color: var(--color-ink);
+  }
+  .light-section .btn-secondary:hover {
+    border-color: var(--color-ink);
+  }
+
+  .eyebrow {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    font-size: 0.78rem;
+    font-weight: 500;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: var(--color-mist);
+  }
+  :lang(si) .eyebrow,
+  :lang(ta) .eyebrow {
+    letter-spacing: 0.02em;
+    text-transform: none;
+  }
+  .light-section .eyebrow {
+    color: var(--color-stone);
+  }
+
+  .link {
+    color: var(--color-paper);
+    text-decoration: underline;
+    text-decoration-color: var(--color-green);
+    text-decoration-thickness: 1px;
+    text-underline-offset: 0.25em;
+  }
+  .link:hover {
+    text-decoration-thickness: 2px;
+  }
+  .light-section .link {
+    color: var(--color-ink);
+    text-decoration-color: var(--color-green-deep);
+  }
+
+  .rule {
+    border-top: 1px solid color-mix(in srgb, var(--color-paper) 14%, transparent);
+  }
+  .light-section .rule {
+    border-color: color-mix(in srgb, var(--color-ink) 14%, transparent);
+  }
+
+  .field {
+    width: 100%;
+    min-height: 3rem;
+    padding: 0.7rem 0.85rem;
+    border-radius: var(--radius-xs);
+    border: 1px solid var(--color-slate);
+    background: var(--color-graphite);
+    color: var(--color-paper);
+    font-size: 1rem;
+  }
+  .field::placeholder {
+    color: #7d847f;
+  }
+  .field:focus-visible {
+    outline-offset: 0;
+    border-color: var(--color-green);
+  }
+  .field[aria-invalid="true"] {
+    border-color: #e0525f;
+  }
+}
+
+/* Native date picker icon on dark fields */
+.field::-webkit-calendar-picker-indicator {
+  filter: invert(0.8);
+}
+
+.sr-only-focusable:not(:focus) {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
