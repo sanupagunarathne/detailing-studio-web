@@ -15,10 +15,10 @@ export function BeforeAfterSlider({ pairs, t }: { pairs: GalleryPair[]; t: Text 
     <div>
       <div className="group relative aspect-[4/3] w-full overflow-hidden bg-graphite sm:aspect-[16/9] has-[input:focus-visible]:outline-2 has-[input:focus-visible]:outline-offset-4 has-[input:focus-visible]:outline-green-deep">
         {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img src={pair.after} alt={`${t.after}${pair.caption ? `: ${pair.caption}` : ""}`} className="absolute inset-0 size-full object-cover" loading="lazy" />
+        <img src={pair.after} alt={`${t.after}: ${pair.altAfter ?? pair.caption ?? ""}`.replace(/: $/, "")} className="absolute inset-0 size-full object-cover" loading="lazy" />
         <div className="absolute inset-0" style={{ clipPath: `inset(0 ${100 - pos}% 0 0)` }}>
           {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src={pair.before} alt={`${t.before}${pair.caption ? `: ${pair.caption}` : ""}`} className="absolute inset-0 size-full object-cover" loading="lazy" />
+          <img src={pair.before} alt={`${t.before}: ${pair.altBefore ?? pair.caption ?? ""}`.replace(/: $/, "")} className="absolute inset-0 size-full object-cover" loading="lazy" />
         </div>
         <div aria-hidden className="pointer-events-none absolute inset-y-0 w-px bg-paper" style={{ left: `${pos}%` }}>
           <span className="absolute top-1/2 left-1/2 grid size-11 -translate-x-1/2 -translate-y-1/2 place-items-center rounded-full border border-paper/70 bg-ink/70 text-paper">

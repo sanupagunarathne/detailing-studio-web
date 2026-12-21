@@ -1,5 +1,5 @@
 /**
- * Before-and-after pairs shown until the admin gallery (stage 5) has real photos.
+ * Before-and-after pairs shown until the admin gallery (/admin/gallery) has published photos.
  * These are labelled placeholders, not real work.
  */
 export type GalleryPair = {
@@ -8,6 +8,9 @@ export type GalleryPair = {
   after: string;
   /** Short caption, e.g. "Bonnet, light polish". Optional. */
   caption?: string;
+  /** Descriptions for screen readers, set in the admin gallery. */
+  altBefore?: string;
+  altAfter?: string;
   placeholder: boolean;
 };
 

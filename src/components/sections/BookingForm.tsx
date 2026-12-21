@@ -1,15 +1,15 @@
 "use client";
 
-import { useId, useState, useSyncExternalStore, type FormEvent, type ReactNode } from "react";
+import { useEffect, useId, useRef, useState, useSyncExternalStore, type FormEvent, type ReactNode } from "react";
+import type { DayAvailability } from "@/app/api/availability/route";
 import { useSelection } from "@/components/selection/SelectionProvider";
 import { vehicleTypes, type VehicleType } from "@/data/services";
+import { timeSlots, type BookingError, type TimeSlot } from "@/lib/bookingSchema";
 import type { Dictionary } from "@/i18n";
 import { fill } from "@/lib/format";
 import { bookingMessage, whatsappUrl } from "@/lib/whatsapp";
 
 type Text = Pick<Dictionary, "booking" | "vehicles" | "serviceTypes" | "options" | "whatsappMessage">;
-const timeSlots = ["morning", "midday", "afternoon"] as const;
-type TimeSlot = (typeof timeSlots)[number];
 
 type Values = {
   makeModel: string;
@@ -20,6 +20,11 @@ type Values = {
   notes: string;
 };
 type Errors = Partial<Record<keyof Values, string>>;
+type Status =
+  | { kind: "idle" }
+  | { kind: "sending" }
+  | { kind: "saved"; reference: string; url: string }
+  | { kind: "refused"; error: BookingError; url: string };
 
 const noopSubscribe = () => () => {};
 
@@ -45,9 +50,27 @@ export function BookingForm({
   const [errors, setErrors] = useState<Errors>({});
   // Today's date is only known in the browser; the server renders without a minimum.
   const minDate = useSyncExternalStore(noopSubscribe, todayColombo, () => "");
-  const [sent, setSent] = useState(false);
+  const [status, setStatus] = useState<Status>({ kind: "idle" });
+  const [day, setDay] = useState<DayAvailability | null>(null);
+  // When the form was first touched; very fast submissions are treated as spam
+  const startedAt = useRef(0);
+  const statusRef = useRef<HTMLDivElement>(null);
+
+  // Ask which times are still free on the chosen day
+  useEffect(() => {
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(values.date)) return;
+    const ctrl = new AbortController();
+    fetch(`/api/availability?from=${values.date}`, { signal: ctrl.signal })
+      .then((r) => (r.ok ? r.json() : null))
+      .then((j: { days?: DayAvailability[] } | null) => setDay(j?.days?.[0] ?? null))
+      .catch(() => {});
+    return () => ctrl.abort();
+  }, [values.date]);
+  const dayInfo = day && day.day === values.date ? day : null;
+  const slotFull = (slot: TimeSlot) => !!dayInfo && (dayInfo.status !== "open" || dayInfo.full_slots.includes(slot));
 
   const set = <K extends keyof Values>(k: K, v: Values[K]) => {
+    if (!startedAt.current) startedAt.current = Date.now();
     setValues((s) => ({ ...s, [k]: v }));
     if (errors[k]) setErrors((e) => ({ ...e, [k]: undefined }));
   };
@@ -67,17 +90,8 @@ export function BookingForm({
     return e;
   }
 
-  function onSubmit(ev: FormEvent<HTMLFormElement>) {
-    ev.preventDefault();
-    const e = validate();
-    setErrors(e);
-    const firstInvalid = (Object.keys(e) as (keyof Values)[])[0];
-    if (firstInvalid) {
-      document.getElementById(`booking-${firstInvalid}`)?.focus();
-      return;
-    }
-    // Stage 5: save to the database first, then open WhatsApp with the booking reference.
-    const text = bookingMessage(t.whatsappMessage, brand, {
+  function message(reference?: string) {
+    return bookingMessage(t.whatsappMessage, brand, {
       vehicle: `${t.vehicles[sel.vehicle]}, ${values.makeModel.trim()}`,
       name: values.name.trim(),
       phone: values.phone.trim(),
@@ -85,9 +99,56 @@ export function BookingForm({
       time: values.time ? b.times[values.time] : "",
       services: serviceLines,
       notes: values.notes,
+      reference,
     });
-    window.open(whatsappUrl(whatsapp, text), "_blank", "noopener,noreferrer");
-    setSent(true);
+  }
+
+  async function onSubmit(ev: FormEvent<HTMLFormElement>) {
+    ev.preventDefault();
+    if (status.kind === "sending") return;
+    const e = validate();
+    setErrors(e);
+    const firstInvalid = (Object.keys(e) as (keyof Values)[])[0];
+    if (firstInvalid) {
+      document.getElementById(`booking-${firstInvalid}`)?.focus();
+      return;
+    }
+    setStatus({ kind: "sending" });
+    const form = new FormData(ev.currentTarget);
+    let result: { ok: true; reference: string } | { ok: false; error: BookingError };
+    try {
+      const res = await fetch("/api/bookings", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          vehicleType: sel.vehicle,
+          makeModel: values.makeModel,
+          name: values.name,
+          phone: values.phone,
+          date: values.date,
+          time: values.time,
+          services: sel.effective,
+          notes: values.notes,
+          locale: document.documentElement.lang || "en",
+          website: String(form.get("website") ?? ""),
+          startedAt: startedAt.current || Date.now(),
+        }),
+      });
+      result = await res.json().catch(() => ({ ok: false, error: "unavailable" as const }));
+    } catch {
+      result = { ok: false, error: "unavailable" };
+    }
+
+    if (result.ok) {
+      // Saved first; then WhatsApp opens with the reference written in
+      const url = whatsappUrl(whatsapp, message(result.reference));
+      setStatus({ kind: "saved", reference: result.reference, url });
+      window.open(url, "_blank", "noopener,noreferrer");
+    } else {
+      setStatus({ kind: "refused", error: result.error, url: whatsappUrl(whatsapp, message()) });
+      if (result.error === "slot_full") setDay(null);
+    }
+    requestAnimationFrame(() => statusRef.current?.focus());
   }
 
   return (
@@ -175,14 +236,18 @@ export function BookingForm({
                     value={slot}
                     checked={values.time === slot}
                     onChange={() => set("time", slot)}
+                    disabled={slotFull(slot)}
+                    aria-describedby={slotFull(slot) ? `booking-time-${slot}-full` : undefined}
                     className="peer sr-only"
                   />
-                  <span className="flex min-h-12 items-center justify-center rounded-xs border border-slate bg-graphite px-2 text-center text-sm text-paper/85 peer-checked:border-green peer-checked:bg-green peer-checked:text-ink peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-green">
+                  <span className="flex min-h-12 items-center justify-center rounded-xs border border-slate bg-graphite px-2 text-center text-sm text-paper/85 peer-checked:border-green peer-checked:bg-green peer-checked:text-ink peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-green peer-disabled:cursor-not-allowed peer-disabled:border-slate/50 peer-disabled:bg-transparent peer-disabled:text-mist/70 peer-disabled:line-through">
                     {b.times[slot]}
+                    {slotFull(slot) && <span id={`booking-time-${slot}-full`} className="ml-1.5 text-xs">({b.full})</span>}
                   </span>
                 </label>
               ))}
             </div>
+            {dayInfo && dayInfo.status !== "open" && <p className="mt-2 text-sm text-mist">{b.dayNotOpen}</p>}
             {errors.time && <p id="booking-time-error" className="mt-2 text-sm text-[#f08a94]">{errors.time}</p>}
           </fieldset>
           <div className="sm:col-span-2">
@@ -198,13 +263,36 @@ export function BookingForm({
             </Field>
           </div>
         </div>
+        {/* Hidden from people and screen readers; bots tend to fill it in */}
+        <div aria-hidden="true" className="absolute -left-[9999px] h-px w-px overflow-hidden">
+          <label>
+            Website
+            <input type="text" name="website" tabIndex={-1} autoComplete="off" defaultValue="" />
+          </label>
+        </div>
         <div className="mt-10 flex flex-wrap items-center gap-x-6 gap-y-4">
-          <button type="submit" className="btn btn-primary">{b.submit}</button>
+          <button type="submit" className="btn btn-primary" disabled={status.kind === "sending"} aria-busy={status.kind === "sending"}>
+            {status.kind === "sending" ? b.sending : b.submit}
+          </button>
           <p id="booking-confirm-note" className="text-sm text-mist">{b.confirmNote}</p>
         </div>
-        <p role="status" aria-live="polite" className="mt-6 text-sm text-paper">
-          {sent ? fill(b.sent, { phone: phoneDisplay }) : ""}
-        </p>
+        <div ref={statusRef} tabIndex={-1} role="status" aria-live="polite" className="mt-8 outline-none">
+          {status.kind === "saved" && (
+            <div className="border-l-2 border-green pl-4">
+              <p className="text-paper">{fill(b.saved, { reference: status.reference, phone: phoneDisplay })}</p>
+              <p className="mt-2 text-sm text-mist">{b.confirmNote}</p>
+              <a href={status.url} target="_blank" rel="noopener noreferrer" className="btn btn-primary mt-5">{b.openWhatsapp}</a>
+            </div>
+          )}
+          {status.kind === "refused" && (
+            <div className="border-l-2 border-[#f08a94] pl-4">
+              <p className="text-paper">{b.refused[status.error]}</p>
+              {(status.error === "unavailable" || status.error === "rate_limited") && (
+                <a href={status.url} target="_blank" rel="noopener noreferrer" className="btn btn-secondary mt-5">{b.sendOnWhatsapp}</a>
+              )}
+            </div>
+          )}
+        </div>
       </form>
 
       <aside aria-labelledby="booking-summary-title" className="col-span-12 lg:col-span-4 lg:col-start-9">
