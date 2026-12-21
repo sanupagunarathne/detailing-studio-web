@@ -11,7 +11,7 @@ const hanken = Hanken_Grotesk({
   variable: "--font-hanken",
   display: "swap",
 });
-// Only downloaded on the Sinhala and Tamil pages.
+// Not preloaded: only fetched when Sinhala or Tamil letters are on the page.
 const sinhala = Noto_Sans_Sinhala({
   subsets: ["sinhala"],
   variable: "--font-sinhala",
@@ -44,7 +44,10 @@ export async function generateMetadata({ params }: LayoutProps<"/[lang]">): Prom
     description: dict.meta.description,
     alternates: {
       canonical: localePath(lang),
-      languages: Object.fromEntries(locales.map((l) => [l, localePath(l)])),
+      languages: {
+        ...Object.fromEntries(locales.map((l) => [l, localePath(l)])),
+        "x-default": localePath("en"),
+      },
     },
     openGraph: {
       type: "website",
@@ -60,9 +63,9 @@ export async function generateMetadata({ params }: LayoutProps<"/[lang]">): Prom
 export default async function RootLayout({ children, params }: LayoutProps<"/[lang]">) {
   const { lang } = await params;
   if (!isLocale(lang)) notFound();
-  const fontVars = [hanken.variable, lang === "si" ? sinhala.variable : "", lang === "ta" ? tamil.variable : ""]
-    .filter(Boolean)
-    .join(" ");
+  // All three are declared on every page so the language names in the switch render.
+  // The Sinhala and Tamil files are not preloaded; browsers fetch them only when those letters appear.
+  const fontVars = [hanken.variable, sinhala.variable, tamil.variable].join(" ");
   return (
     <html lang={lang} className={`${fontVars} antialiased`}>
       <body className="min-h-dvh bg-ink text-paper">{children}</body>

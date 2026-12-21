@@ -52,9 +52,20 @@ body {
 /* Sinhala and Tamil need more line height */
 :lang(si) {
   --font-script: var(--font-sinhala);
+  font-family: var(--font-hanken), var(--font-sinhala), system-ui, sans-serif;
 }
 :lang(ta) {
   --font-script: var(--font-tamil);
+  font-family: var(--font-hanken), var(--font-tamil), system-ui, sans-serif;
+  /* Tamil words are long: slightly smaller headings so they fit a 360px screen */
+  --text-display: clamp(2rem, 1.3rem + 3.6vw, 4.5rem);
+  --text-title: clamp(1.55rem, 1.1rem + 2.2vw, 3rem);
+}
+h1,
+h2,
+h3 {
+  /* Last resort for a word wider than the screen */
+  overflow-wrap: break-word;
 }
 :lang(si),
 :lang(ta) {
@@ -91,12 +102,15 @@ body {
     justify-content: center;
     gap: 0.6rem;
     min-height: 3rem;
-    padding: 0 1.4rem;
+    max-width: 100%;
+    padding: 0.55rem 1.4rem;
     border-radius: var(--radius-xs);
     font-size: 0.95rem;
     font-weight: 500;
     letter-spacing: 0.01em;
-    white-space: nowrap;
+    /* Longer Sinhala and Tamil labels may wrap on narrow screens instead of overflowing */
+    text-align: center;
+    text-wrap: balance;
     transition:
       background-color 160ms ease,
       border-color 160ms ease,

@@ -4,7 +4,7 @@ import { notFound } from "next/navigation";
 import { Container } from "@/components/ui/Container";
 import { SiteFooter } from "@/components/sections/SiteFooter";
 import { SiteHeader } from "@/components/sections/SiteHeader";
-import { isLocale, localePath } from "@/config/locales";
+import { isLocale, locales, localePath } from "@/config/locales";
 import { getDictionary } from "@/i18n";
 
 const UPDATED = "2026-12-21";
@@ -13,7 +13,11 @@ export async function generateMetadata({ params }: PageProps<"/[lang]/privacy">)
   const { lang } = await params;
   if (!isLocale(lang)) return {};
   const dict = await getDictionary(lang);
-  return { title: dict.privacy.title, alternates: { canonical: localePath(lang, "/privacy") } };
+  return { title: dict.privacy.title, alternates: {
+      canonical: localePath(lang, "/privacy"),
+      languages: { ...Object.fromEntries(locales.map((l) => [l, localePath(l, "/privacy")])), "x-default": localePath("en", "/privacy") },
+    },
+  };
 }
 
 export default async function Privacy({ params }: PageProps<"/[lang]/privacy">) {
