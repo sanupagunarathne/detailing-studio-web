@@ -1,5 +1,5 @@
 /** Languages. English is served at "/", the others at "/si" and "/ta". */
-export const locales = ["en"] as const; // "si" and "ta" are switched on in stage 6
+export const locales = ["en", "si", "ta"] as const;
 export const allLocales = ["en", "si", "ta"] as const;
 export type Locale = (typeof allLocales)[number];
 export const defaultLocale: Locale = "en";
@@ -14,3 +14,6 @@ export function localePath(locale: Locale, path = "/"): string {
   if (locale === defaultLocale) return clean;
   return clean === "/" ? `/${locale}` : `/${locale}${clean}`;
 }
+
+/** Short labels for the language switch on small screens. */
+export const localeShort: Record<Locale, string> = { en: "EN", si: "සිං", ta: "தமி" };

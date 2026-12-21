@@ -28,10 +28,23 @@ export function lowerTier(t: Tier): Tier {
   return t === "high" ? "medium" : "low";
 }
 
+/**
+ * True when the browser can draw the 3D studio with a real graphics chip.
+ * Software renderers (SwiftShader, llvmpipe, Microsoft Basic Render) draw a frame in
+ * hundreds of milliseconds and would freeze scrolling, so those keep the still image.
+ * Add ?3d to the address to force the 3D scene anyway, for testing.
+ */
 export function webglAvailable(): boolean {
   try {
     const c = document.createElement("canvas");
-    return !!(c.getContext("webgl2") || c.getContext("webgl"));
+    const gl = (c.getContext("webgl2") || c.getContext("webgl")) as WebGLRenderingContext | null;
+    if (!gl) return false;
+    const params = new URLSearchParams(location.search);
+    if (params.has("3d") || params.has("capture")) return true;
+    const info = gl.getExtension("WEBGL_debug_renderer_info");
+    const renderer = String(info ? gl.getParameter(info.UNMASKED_RENDERER_WEBGL) : gl.getParameter(gl.RENDERER));
+    gl.getExtension("WEBGL_lose_context")?.loseContext();
+    return !/swiftshader|llvmpipe|softpipe|software|basic render/i.test(renderer);
   } catch {
     return false;
   }

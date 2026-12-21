@@ -19,6 +19,7 @@ export const en = {
     choose: "Choose a service",
     booking: "Booking",
     questions: "Questions",
+    bookShort: "Book",
     bookCta: "Book a visit",
   },
   hero: {

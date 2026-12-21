@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { Container } from "@/components/ui/Container";
 import { Wordmark } from "@/components/ui/Wordmark";
-import { locales, localePath, type Locale } from "@/config/locales";
+import { localeShort, locales, localePath, type Locale } from "@/config/locales";
 import type { Dictionary } from "@/i18n";
 
 export function SiteHeader({ dict, lang }: { dict: Dictionary; lang: Locale }) {
@@ -27,23 +27,25 @@ export function SiteHeader({ dict, lang }: { dict: Dictionary; lang: Locale }) {
         </nav>
         <div className="flex items-center gap-5">
           {locales.length > 1 && (
-            <ul aria-label={dict.a11y.language} className="hidden items-center gap-3 text-sm sm:flex">
+            <ul aria-label={dict.a11y.language} className="flex items-center gap-2.5 text-sm sm:gap-3">
               {locales.map((l) => (
                 <li key={l}>
                   <a
                     href={localePath(l)}
                     lang={l}
                     aria-current={l === lang ? "true" : undefined}
-                    className={l === lang ? "text-paper" : "text-mist hover:text-paper"}
+                    className={`inline-flex min-h-10 items-center ${l === lang ? "text-paper" : "text-mist hover:text-paper"}`}
                   >
-                    {dict.languageNames[l]}
+                    <span className="sm:hidden" aria-hidden="true">{localeShort[l]}</span>
+                    <span className="max-sm:sr-only">{dict.languageNames[l]}</span>
                   </a>
                 </li>
               ))}
             </ul>
           )}
-          <a href="#booking" className="btn btn-primary min-h-10 px-4 text-sm">
-            {dict.nav.bookCta}
+          <a href="#booking" className="btn btn-primary min-h-10 shrink-0 whitespace-nowrap px-4 text-sm">
+            <span className="sm:hidden">{dict.nav.bookShort}</span>
+            <span className="max-sm:hidden">{dict.nav.bookCta}</span>
           </a>
         </div>
       </Container>
