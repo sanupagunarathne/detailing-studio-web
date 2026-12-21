@@ -50,7 +50,8 @@ export function SelectionProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const setMain = useCallback((t: ServiceTypeId) => {
-    setState((s) => ({ ...s, types: [t, ...s.types.filter((x) => x !== t)] }));
+    // The main type replaces the previous main one; added types stay
+    setState((s) => ({ ...s, types: [t, ...s.types.slice(1).filter((x) => x !== t)] }));
   }, []);
 
   const addType = useCallback((t: ServiceTypeId) => {
