@@ -16,6 +16,9 @@ export type Story = {
   picker: number;
 };
 
+/** Car parts chosen in the service picker (see src/data/services.ts). */
+export const highlight = { parts: new Set<string>() };
+
 export const story: Story = { heroOut: 0, wash: 0, polish: 0, ceramic: 0, ppf: 0, picker: 0 };
 
 const listeners = new Set<() => void>();
@@ -27,6 +30,10 @@ export function onStoryChange(fn: () => void) {
 }
 export function setStory(patch: Partial<Story>) {
   Object.assign(story, patch);
+  listeners.forEach((fn) => fn());
+}
+export function setHighlight(parts: readonly string[]) {
+  highlight.parts = new Set(parts);
   listeners.forEach((fn) => fn());
 }
 
@@ -50,3 +57,10 @@ export const clamp01 = (v: number) => Math.min(1, Math.max(0, v));
 /** Maps v from [a, b] to [0, 1], clamped. */
 export const range = (v: number, a: number, b: number) => clamp01((v - a) / (b - a));
 export const smooth = (t: number) => t * t * (3 - 2 * t);
+
+/** With reduced motion: one still view per service section. */
+export function stillSection(p: number): number {
+  if (p <= 0) return 0;
+  if (p >= 1) return 1;
+  return 0.55;
+}
