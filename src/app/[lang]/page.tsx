@@ -7,6 +7,7 @@ import { Hero } from "@/components/sections/Hero";
 import { Kurunegala } from "@/components/sections/Kurunegala";
 import { Questions } from "@/components/sections/Questions";
 import { ServicePicker } from "@/components/sections/ServicePicker";
+import { LocalBusinessData } from "@/components/sections/LocalBusinessData";
 import { SiteFooter } from "@/components/sections/SiteFooter";
 import { SiteHeader } from "@/components/sections/SiteHeader";
 import { StorySection } from "@/components/sections/StorySection";
@@ -53,6 +54,7 @@ export default async function Home({ params }: PageProps<"/[lang]">) {
         </main>
       </SelectionProvider>
       <SiteFooter dict={dict} lang={lang} />
+      <LocalBusinessData lang={lang} description={dict.meta.description} />
     </>
   );
 }

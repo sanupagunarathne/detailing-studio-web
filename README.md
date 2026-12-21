@@ -14,7 +14,10 @@ npm run dev
 Without the Supabase settings the site still works, but booking requests cannot be saved:
 the form says so and offers WhatsApp instead.
 
-Open http://localhost:3000. Sinhala and Tamil (`/si`, `/ta`) are switched on in stage 6.
+Open http://localhost:3000. Sinhala is at `/si`, Tamil at `/ta`. Both translations still need
+review by native speakers (see the top of `src/i18n/dictionaries/si.ts` and `ta.ts`).
+
+To put the site online, follow [DEPLOY.md](DEPLOY.md).
 
 ## Where things live
 
@@ -25,7 +28,7 @@ Open http://localhost:3000. Sinhala and Tamil (`/si`, `/ta`) are switched on in 
 | Service picker options and defaults | `src/data/services.ts` |
 | Equipment list (with `confirmed` flag) | `src/data/equipment.ts` |
 | Placeholder before/after pairs | `src/data/gallery.ts` |
-| All text (English) | `src/i18n/dictionaries/en.ts` |
+| All text | `src/i18n/dictionaries/en.ts`, `si.ts`, `ta.ts` |
 | Colours and type | `src/app/[lang]/globals.css` |
 | Kurunegala photo | `public/images/kurunegala.jpg` (placeholder shown if missing) |
 | 3D car file | `public/models/s-class.glb` |
@@ -61,6 +64,12 @@ Open http://localhost:3000. Sinhala and Tamil (`/si`, `/ta`) are switched on in 
   the last place together. Visitors' database role can call it but can never read a booking.
 - The admin pages (`/admin`) use the password in `ADMIN_PASSWORD` and a signed cookie that lasts
   8 hours. From there: bookings and their status, closed dates, limits, and the before/after gallery.
+
+## 3D and speed
+
+The 3D studio loads after the page and its still image. It pauses when off screen, lowers its
+quality when the frame rate drops, and is skipped on software graphics (no graphics chip), where
+the still image stays. Add `?3d` to the address to force it on for testing.
 
 ## Checks
 
