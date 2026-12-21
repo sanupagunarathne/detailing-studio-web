@@ -1,4 +1,5 @@
 import * as THREE from "three";
+import { addPaintFx } from "./paintFx";
 
 /**
  * Site materials, keyed by the canonical names that scripts/prepare-car.mjs writes.
@@ -22,6 +23,9 @@ export function createCarMaterials(original: Map<string, THREE.MeshStandardMater
   paintAccent.name = "paint-accent";
   paintAccent.color = new THREE.Color("#030403");
 
+  addPaintFx(paint);
+  addPaintFx(paintAccent);
+
   const glass = new THREE.MeshPhysicalMaterial({
     name: "glass",
     color: new THREE.Color("#0b0d0c"),
@@ -33,6 +37,8 @@ export function createCarMaterials(original: Map<string, THREE.MeshStandardMater
     clearcoat: 1,
     clearcoatRoughness: 0,
   });
+
+  addPaintFx(glass, { glass: true });
 
   const mirror = new THREE.MeshStandardMaterial({ name: "mirror", color: "#9aa09c", metalness: 1, roughness: 0.02 });
 

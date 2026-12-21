@@ -5,6 +5,7 @@ import { useFrame } from "@react-three/fiber";
 import { useMemo, useRef } from "react";
 import * as THREE from "three";
 import type { Group } from "three";
+import { sceneState } from "./Director";
 
 const SWEEP_REST_Z = 1.2;
 
@@ -20,7 +21,7 @@ export function StudioLights({ frames, sweep }: { frames: number; sweep: boolean
     // A slow softbox travelling from the front of the car to the back and back again.
     const t = clock.getElapsedTime();
     // Starts where the still image has it, so the hand-over is invisible.
-    sweepRef.current.position.z = SWEEP_REST_Z + 4.6 * Math.sin(t * 0.3);
+    sweepRef.current.position.z = SWEEP_REST_Z + 4.6 * Math.sin(t * 0.3) * sceneState.sweep;
   });
 
   return (

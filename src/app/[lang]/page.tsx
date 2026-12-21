@@ -12,6 +12,7 @@ import { SiteHeader } from "@/components/sections/SiteHeader";
 import { StorySection } from "@/components/sections/StorySection";
 import { StudioStage } from "@/components/sections/StudioStage";
 import { Wash } from "@/components/sections/Wash";
+import { ScrollDirector } from "@/components/three/ScrollDirector";
 import { isLocale } from "@/config/locales";
 import { getDictionary } from "@/i18n";
 
@@ -28,6 +29,7 @@ export default async function Home({ params }: PageProps<"/[lang]">) {
           {/* Sections 1–6 share one pinned studio scene on black */}
           <div className="relative bg-ink">
             <StudioStage dict={dict} />
+            <ScrollDirector />
             <Hero dict={dict} />
             <Wash dict={dict} />
             <StorySection id="polish" {...dict.polish} />
