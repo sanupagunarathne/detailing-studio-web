@@ -7,6 +7,14 @@ import { addPaintFx } from "./paintFx";
  */
 export type CarMaterials = Record<string, THREE.Material>;
 
+/** Materials that light up as a whole in the service picker, by car part. */
+export const partMaterials: Record<"wheels" | "cabin" | "glass" | "lights", THREE.MeshStandardMaterial[]> = {
+  wheels: [],
+  cabin: [],
+  glass: [],
+  lights: [],
+};
+
 export function createCarMaterials(original: Map<string, THREE.MeshStandardMaterial>): CarMaterials {
   const keepMaps = (name: string) => original.get(name);
 
@@ -110,6 +118,11 @@ export function createCarMaterials(original: Map<string, THREE.MeshStandardMater
   });
   const trim = new THREE.MeshStandardMaterial({ name: "trim", color: "#070807", roughness: 0.55, metalness: 0.2 });
   const trimMetal = new THREE.MeshStandardMaterial({ name: "trim-metal", color: "#3a3e3c", roughness: 0.35, metalness: 1 });
+
+  partMaterials.wheels = [rim, rimDark, tyre, tyreTread, disc, brake];
+  partMaterials.cabin = [cabin, cabinSoft];
+  partMaterials.glass = [glass];
+  partMaterials.lights = [headlight];
 
   return {
     paint,

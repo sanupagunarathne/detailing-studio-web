@@ -2,7 +2,9 @@
 
 import dynamic from "next/dynamic";
 import { Component, useCallback, useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
+import { useSelection } from "@/components/selection/SelectionProvider";
 import { initialTier, webglAvailable, type Tier } from "./quality";
+import { setHighlight } from "./story";
 
 const StudioCanvas = dynamic(() => import("./StudioCanvas"), { ssr: false });
 
@@ -26,6 +28,9 @@ export function StageClient() {
   const [visible, setVisible] = useState(true);
   const reducedMotion = useSyncExternalStore(subscribeReduced, () => window.matchMedia(reducedQuery).matches, () => false);
   const capture = useSyncExternalStore(noop, () => new URLSearchParams(location.search).has("capture"), () => false);
+  const { parts } = useSelection();
+  const partsKey = parts.join(",");
+  useEffect(() => setHighlight(partsKey ? partsKey.split(",") : []), [partsKey]);
   const [tier] = useState<Tier>(() => (typeof window === "undefined" ? "medium" : initialTier()));
 
   useEffect(() => {

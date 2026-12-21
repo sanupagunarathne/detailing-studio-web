@@ -22,6 +22,20 @@ export const fxUniforms = {
   uBeadRun: { value: 0 },
   uFilm: { value: 0 },
   uFilmLine: { value: 3 },
+  // Service picker highlights (0..1 each)
+  uHiBody: { value: 0 },
+  uHiFront: { value: 0 },
+  uHiEdges: { value: 0 },
+  uHiUnder: { value: 0 },
+  uHiEngine: { value: 0 },
+  // Regions of the current car model (set from src/config/car.ts)
+  uFrontZ: { value: 0.75 },
+  uDoorFrontZ: { value: 1.1 },
+  uDoorRearZ: { value: -0.55 },
+  uDoorMinX: { value: 0.85 },
+  uHandleZ: { value: -0.48 },
+  uUnderY: { value: 0.3 },
+  uBonnetZ: { value: 1.1 },
 };
 
 export type FxUniforms = typeof fxUniforms;
@@ -116,17 +130,21 @@ const masks = /* glsl */ `
   float fxDrop = (fxDc.y > 0.62 ? 1.0 : 0.0) * (1.0 - smoothstep(fxDropSize * 0.6, fxDropSize, fxDc.x)) * (1.0 - fxDc.x / fxDropSize * 0.5);
   fxDrop *= uDrops;
 
-  // Ceramic water beads: round, tighter, slowly running off vertical panels
-  vec2 fxBuv = fxUV * 26.0;
-  if (fxVertical) fxBuv.y += uBeadRun * (0.6 + 1.6 * fx_hash1(floor(fxBuv.x)));
+  // Ceramic water beads: round, tighter, slowly running off vertical panels.
+  // Shaded rather than bumped, so they stay round at any screen size:
+  // the reflection is softer inside each bead, with a bright glint on top and a lighter rim below.
+  vec2 fxBuv = fxUV * 14.0;
+  if (fxVertical) fxBuv.y -= uBeadRun * (0.6 + 1.6 * fx_hash1(floor(fxBuv.x)));
   vec4 fxBc = fx_cells(fxBuv);
-  float fxBeadSize = 0.18 + 0.18 * fxBc.y;
-  float fxBead = (fxBc.y > 0.25 ? 1.0 : 0.0) * (1.0 - smoothstep(0.0, fxBeadSize, fxBc.x)) * uBeads;
+  float fxBeadSize = 0.14 + 0.16 * fxBc.y;
+  float fxBead = (fxBc.y > 0.45 ? 1.0 : 0.0) * (1.0 - smoothstep(fxBeadSize * 0.8, fxBeadSize, fxBc.x)) * uBeads;
+  float fxBeadGlint = fxBead * (1.0 - smoothstep(fxBeadSize * 0.12, fxBeadSize * 0.4, length(fxBc.zw - vec2(0.3, -0.3) * fxBeadSize)));
+  float fxBeadRim = fxBead * smoothstep(fxBeadSize * 0.45, fxBeadSize * 0.85, fxBc.x) * smoothstep(0.0, fxBeadSize * 0.5, fxBc.w);
 
   // Polishing swirls: fine circular scratches around random centres
   vec4 fxSc = fx_cells(fxUV * 1.6);
-  float fxRing = abs(fract(fxSc.x * 120.0 + fx_snoise(vec3(fxUV * 30.0, 1.0)) * 0.6) - 0.5);
-  float fxSwirlMask = smoothstep(0.32, 0.5, fxRing) * smoothstep(0.1, 0.6, fx_snoise(vec3(fxUV * 6.0, 4.0)) * 0.5 + 0.5);
+  float fxRing = abs(fract(fxSc.x * 55.0 + fx_snoise(vec3(fxUV * 22.0, 1.0)) * 0.5) - 0.5);
+  float fxSwirlMask = smoothstep(0.42, 0.5, fxRing) * smoothstep(0.1, 0.6, fx_snoise(vec3(fxUV * 6.0, 4.0)) * 0.5 + 0.5);
   // Polishing clears the swirls from front to back
   float fxSwirlLeft = smoothstep(uSwirlClear - 0.15, uSwirlClear + 0.15, -fxP.z * 0.25 + 0.5 + fxNz * 0.05);
   float fxSwirl = uSwirl * fxSwirlMask * fxSwirlLeft;
@@ -134,6 +152,17 @@ const masks = /* glsl */ `
   // Paint protection film over the front: covered where z is ahead of the film line
   float fxFilmCov = uFilm * smoothstep(uFilmLine - 0.01, uFilmLine + 0.01, fxP.z);
   float fxFilmEdge = uFilm * (1.0 - smoothstep(0.0, 0.025, abs(fxP.z - uFilmLine))) * step(uFilmLine, 2.6);
+
+  // Service picker highlight areas
+  float fxSideX = smoothstep(uDoorMinX - 0.05, uDoorMinX + 0.05, abs(fxP.x));
+  float fxDoorY = smoothstep(0.22, 0.3, fxP.y) * (1.0 - smoothstep(1.02, 1.1, fxP.y));
+  float fxEdgeBand = max(1.0 - smoothstep(0.02, 0.07, abs(fxP.z - uDoorFrontZ)), 1.0 - smoothstep(0.02, 0.07, abs(fxP.z - uDoorRearZ)));
+  float fxHandle = (1.0 - smoothstep(0.05, 0.12, abs(fxP.z - uHandleZ))) * smoothstep(0.88, 0.94, fxP.y) * (1.0 - smoothstep(1.1, 1.14, fxP.y));
+  float fxHi = max(max(uHiBody,
+                   uHiFront * smoothstep(uFrontZ - 0.08, uFrontZ + 0.08, fxP.z)),
+               max(max(uHiEdges * fxSideX * max(fxDoorY * fxEdgeBand, fxHandle),
+                       uHiUnder * (1.0 - smoothstep(uUnderY - 0.06, uUnderY + 0.06, fxP.y))),
+                   uHiEngine * smoothstep(uBonnetZ - 0.08, uBonnetZ + 0.08, fxP.z) * smoothstep(0.62, 0.72, fxP.y)));
 `;
 
 export type FxOptions = { glass?: boolean };
@@ -181,20 +210,25 @@ export function addPaintFx(material: THREE.MeshPhysicalMaterial, opts: FxOptions
       .replace(
         "#include <clearcoat_normal_fragment_maps>",
         `#include <clearcoat_normal_fragment_maps>
-        float fxH = fxBubble * fxFoam * 0.6 + fxDrop * fxDrop + fxBead * fxBead;
+        float fxH = fxBubble * fxFoam * 0.6 + fxDrop * fxDrop;
         normal = fx_bump(normal, fxH, 0.0025);
-        clearcoatNormal = fx_bump(clearcoatNormal, fxDrop * fxDrop + fxBead * fxBead + fxSwirl * 0.08, 0.0016);`,
+        clearcoatNormal = fx_bump(clearcoatNormal, fxDrop * fxDrop + fxSwirl * 0.08, 0.0016);`,
       )
       .replace(
         "#include <lights_physical_fragment>",
         `#include <lights_physical_fragment>
-        material.clearcoat *= (1.0 - max(fxFoam, fxDust));
-        material.clearcoatRoughness = mix(material.clearcoatRoughness, 0.22, fxSwirl);
+        material.clearcoat *= (1.0 - max(fxFoam, fxDust)) * (1.0 - 0.35 * fxBead);
+        material.clearcoatRoughness = mix(material.clearcoatRoughness, 0.3, fxSwirl);
         material.clearcoatRoughness = mix(material.clearcoatRoughness, 0.012, fxFilmCov);`,
       )
       .replace(
         "#include <opaque_fragment>",
         `outgoingLight += vec3(0.55, 0.58, 0.56) * fxFilmEdge;
+        outgoingLight += vec3(1.0, 1.02, 1.01) * fxBeadGlint + vec3(0.12, 0.125, 0.122) * fxBeadRim;
+        // Soft green: the brand green #1E9E5A in linear light
+        // mostly along the edges of the shape, so the car stays black and readable
+        float fxRim = pow(1.0 - saturate(dot(normal, normalize(vViewPosition))), 2.5);
+        outgoingLight += vec3(0.013, 0.34, 0.1) * (0.006 + 0.13 * fxRim) * fxHi;
         #include <opaque_fragment>`,
       );
   };

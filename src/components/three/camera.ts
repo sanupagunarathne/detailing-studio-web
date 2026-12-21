@@ -37,6 +37,26 @@ export const washKeys: Key[] = [
   { t: 1.0, az: 396.35, dist: 7.76, y: 1.25, target: [0, 0.55, 0.15] }, // settle: front three-quarter
 ];
 
+/**
+ * The whole tour after the opening, as one curve over G = wash + polish + ceramic + ppf + picker
+ * (each 0..1, in page order, so G runs from 0 to 5 without gaps).
+ */
+export const tourKeys: Key[] = [
+  ...washKeys,
+  // Polish: close to the bonnet and wing, where the overhead strips reflect
+  { t: 1.3, az: 383, dist: 4.3, y: 1.95, target: [0.35, 0.7, 1.25] },
+  { t: 1.85, az: 372, dist: 4.0, y: 1.9, target: [0.2, 0.75, 0.9] },
+  // Ceramic: low along the rear door and wing, so beads catch the light
+  { t: 2.3, az: 468, dist: 4.6, y: 1.05, target: [0.9, 0.7, -0.3] },
+  { t: 2.85, az: 478, dist: 4.3, y: 0.95, target: [0.95, 0.65, -0.6] },
+  // PPF: the front section
+  { t: 3.3, az: 418, dist: 5.0, y: 1.45, target: [0.2, 0.6, 1.3] },
+  { t: 3.85, az: 408, dist: 5.4, y: 1.4, target: [0.1, 0.6, 1.2] },
+  // Service picker: the whole car, calm three-quarter view
+  { t: 4.0, az: 400, dist: 8.0, y: 1.6, target: [0, 0.55, 0.1] },
+  { t: 5.0, az: 400, dist: 8.6, y: 1.75, target: [0, 0.5, 0] },
+];
+
 type Channel = (k: Omit<Key, "t">) => number;
 const channels: Channel[] = [
   (k) => k.az,
