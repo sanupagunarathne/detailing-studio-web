@@ -1,11 +1,12 @@
 "use client";
 
 import { PerformanceMonitor } from "@react-three/drei";
-import { Canvas, useFrame, useThree } from "@react-three/fiber";
-import { Suspense, useEffect, useState } from "react";
+import { Canvas, useFrame } from "@react-three/fiber";
+import { Suspense, useRef, useState } from "react";
 import * as THREE from "three";
 import { Car } from "./Car";
-import { applyFov, heroPose } from "./camera";
+import { Director } from "./Director";
+import { Particles, type ParticleControls } from "./Particles";
 import { lowerTier, tierSettings, type Tier } from "./quality";
 import { StudioFloor, StudioLights } from "./Studio";
 
@@ -26,27 +27,18 @@ function FrameCounter() {
   return null;
 }
 
-function CameraRig() {
-  const camera = useThree((s) => s.camera) as THREE.PerspectiveCamera;
-  const size = useThree((s) => s.size);
-  useEffect(() => {
-    applyFov(camera, size.width, size.height);
-    camera.position.set(...heroPose.position);
-    camera.lookAt(...heroPose.target);
-  }, [camera, size]);
-  return null;
-}
 
 export default function StudioCanvas({ visible, reducedMotion, initial, capture, onReady }: Props) {
   const [tier, setTier] = useState<Tier>(capture ? "high" : initial);
   const q = tierSettings[tier];
   const sweep = q.sweep && !reducedMotion && !capture;
+  const particles = useRef<ParticleControls>({ spray: 0, rinseZ: -3, drips: 0 });
 
   return (
     <Canvas
-      frameloop={!visible ? "never" : sweep ? "always" : "demand"}
+      frameloop={!visible ? "never" : reducedMotion || capture ? "demand" : "always"}
       dpr={capture ? 1 : q.dpr}
-      camera={{ near: 0.1, far: 60, position: heroPose.position }}
+      camera={{ near: 0.1, far: 60, position: [4.6, 1.25, 6.4] }}
       gl={{
         antialias: true,
         powerPreference: "high-performance",
@@ -65,11 +57,12 @@ export default function StudioCanvas({ visible, reducedMotion, initial, capture,
           onDecline={() => setTier((t) => lowerTier(t))}
         />
       )}
-      <CameraRig />
+      <Director reducedMotion={reducedMotion} instant={!!capture} particles={particles} />
       <FrameCounter />
       <StudioLights frames={sweep ? q.envFrames : 1} sweep={sweep} />
       <Suspense fallback={null}>
         <Car onReady={onReady} reflection={q.reflection} />
+        {!reducedMotion && <Particles controls={particles} count={tier === "low" ? 160 : 420} />}
         <StudioFloor shadowRes={q.shadowRes} />
       </Suspense>
     </Canvas>
