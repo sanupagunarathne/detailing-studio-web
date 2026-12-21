@@ -233,7 +233,24 @@ export const en = {
       phone: "Please enter a phone number we can reach.",
       date: "Please choose a date from today onwards.",
     },
-    sent: "Thank you. WhatsApp should open with your details written in. If it does not, message us on {phone}.",
+    refused: {
+      invalid: "Something in the form could not be sent. Please check it and try again.",
+      spam: "Something in the form could not be sent. Please check it and try again.",
+      rate_limited: "Too many requests from this connection. Please try again later, or message us on WhatsApp.",
+      past_date: "Please choose a date from today onwards.",
+      too_far: "Please choose a nearer date.",
+      closed: "We are closed on that day. Please choose another day.",
+      blocked: "We are closed on that day. Please choose another day.",
+      day_full: "That day is fully booked. Please choose another day.",
+      slot_full: "That time is already full. Please choose another time.",
+      duplicate: "You already have a request for that day. We will reply on WhatsApp.",
+      unavailable: "Online booking is not working right now. You can still send your request on WhatsApp.",
+    },
+    full: "Full",
+    dayNotOpen: "We are closed or fully booked on that day.",
+    saved: "Thank you. Your request is saved with reference {reference}. WhatsApp should open with your details written in. If it does not, use the button below or message us on {phone}.",
+    openWhatsapp: "Open WhatsApp",
+    sendOnWhatsapp: "Send on WhatsApp instead",
   },
   whatsappMessage: {
     greeting: "Hello {brand}, I would like to book a visit.",
@@ -303,6 +320,10 @@ export const en = {
       {
         h: "Where it is kept",
         p: "Booking details are stored in a secure database that only we can read. When you continue to WhatsApp, the message is handled by WhatsApp under its own terms.",
+      },
+      {
+        h: "Stopping misuse",
+        p: "To stop spam, we keep a scrambled code made from your internet address, usually for about two days. We do not keep the address itself, and the code is not linked to your booking.",
       },
       {
         h: "How long",
